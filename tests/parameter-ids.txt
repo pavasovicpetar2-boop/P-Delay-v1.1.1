@@ -1,0 +1,15 @@
+mix=mix
+mode=mode
+base=base
+lenLNote=lenLNote
+lenRNote=lenRNote
+lenLMs=lenLMs
+lenRMs=lenRMs
+feedback=feedback
+saturation=saturation
+width=width
+highpass=highpass
+lowpass=lowpass
+lofi=lofi
+modulation=modulation
+flanger=flanger
