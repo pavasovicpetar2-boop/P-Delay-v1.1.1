@@ -1,0 +1,44 @@
+name: Build VST3 (macOS)
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check plugin identity and parameter IDs
+        run: bash tests/check-compatibility.sh
+      - name: Configure
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        run: cmake --build build --config Release --target PDelay_VST3 --parallel 2
+      - name: Verify version and architectures
+        run: |
+          set -euo pipefail
+          bundle="build/PDelay_artefacts/Release/VST3/P-Delay.vst3"
+          test -d "$bundle"
+          plist="$bundle/Contents/Info.plist"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
+          echo "Version: $version"
+          test "$version" = "1.1.0"
+          lipo "$bundle/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          lipo -archs "$bundle/Contents/MacOS/$executable"
+      - name: Zip plugin
+        run: |
+          cd build/PDelay_artefacts/Release/VST3
+          ditto -c -k --keepParent "P-Delay.vst3" "$GITHUB_WORKSPACE/P-Delay-1.1.0-mac.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: P-Delay-1.1.0-mac
+          path: P-Delay-1.1.0-mac.zip
+          if-no-files-found: error
